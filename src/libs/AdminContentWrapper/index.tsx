@@ -63,6 +63,8 @@ const SPECS: Record<string, TFieldSpec[]> = {
 		{ key: "email", label: "Email" },
 		{ key: "serviceArea", label: "Service area" },
 		{ key: "addressNote", label: "Address note (optional)" },
+		{ key: "notifyEmail", label: "Booking notice email (where new requests go)" },
+		{ key: "fromEmail", label: "Sender address (must match your verified email domain)" },
 	],
 };
 

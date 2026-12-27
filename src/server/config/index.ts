@@ -16,8 +16,10 @@ const envSchema = z.object({
 	MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
 	NEXT_PUBLIC_SITE_URL: z.string().url("NEXT_PUBLIC_SITE_URL must be an absolute URL"),
 	RESEND_API_KEY: z.string().min(1, "RESEND_API_KEY is required"),
-	EMAIL_FROM: z.string().min(1, "EMAIL_FROM is required"),
-	OWNER_NOTIFY_EMAIL: z.string().email("OWNER_NOTIFY_EMAIL must be an email address"),
+	// Optional: the sender and owner-notice addresses are configured in the admin
+	// Settings and only fall back to these env vars when a setting is left blank.
+	EMAIL_FROM: z.string().min(1).optional(),
+	OWNER_NOTIFY_EMAIL: z.string().email("OWNER_NOTIFY_EMAIL must be an email address").optional(),
 	JWT_SECRET: z.string().min(16, "JWT_SECRET must be at least 16 characters"),
 	IMAGEKIT_URL_ENDPOINT: z.string().min(1, "IMAGEKIT_URL_ENDPOINT is required"),
 	IMAGEKIT_PUBLIC_KEY: z.string().min(1, "IMAGEKIT_PUBLIC_KEY is required"),

@@ -59,6 +59,10 @@ export const settingsSchema = z.object({
 	email: z.string().trim().max(120),
 	serviceArea: z.string().trim().max(120),
 	addressNote: z.string().trim().max(200).optional(),
+	// Where new request notices go, and the address they are sent from. Left
+	// blank, each falls back to the OWNER_NOTIFY_EMAIL and EMAIL_FROM env vars.
+	notifyEmail: z.string().trim().max(120).optional(),
+	fromEmail: z.string().trim().max(160).optional(),
 });
 
 export const legalSectionSchema = z.object({
