@@ -1,6 +1,7 @@
 import "server-only";
 import { Resend } from "resend";
 import { config } from "@/server/config";
+import { getSettings } from "@/server/content";
 import { escapeHtml } from "@/server/html";
 import type { TBookingKind, TBookingStatus } from "@/types";
 
@@ -9,6 +10,22 @@ let client: Resend | null = null;
 function resend(): Resend {
 	if (!client) client = new Resend(config.RESEND_API_KEY);
 	return client;
+}
+
+// First non-blank value, trimmed. Used to prefer an admin Settings value over
+// the env var fallback, returning undefined when neither is set.
+function firstEmail(...values: (string | undefined)[]): string | undefined {
+	for (const value of values) {
+		const trimmed = value?.trim();
+		if (trimmed) return trimmed;
+	}
+	return undefined;
+}
+
+// Where owner notices go: the Settings value, else the OWNER_NOTIFY_EMAIL env.
+async function ownerRecipient(): Promise<string | undefined> {
+	const { notifyEmail } = await getSettings();
+	return firstEmail(notifyEmail, config.OWNER_NOTIFY_EMAIL);
 }
 
 interface IEmailMessage {
@@ -26,9 +43,18 @@ export async function sendEmail(message: IEmailMessage): Promise<{ ok: boolean }
 		console.info("[email] skipped (emailEnabled=false)", { to: message.to, subject: message.subject });
 		return { ok: true };
 	}
+	const { fromEmail } = await getSettings();
+	const from = firstEmail(fromEmail, config.EMAIL_FROM);
+	if (!from) {
+		console.error("[email] skipped: set a sender address in Settings or EMAIL_FROM", {
+			to: message.to,
+			subject: message.subject,
+		});
+		return { ok: false };
+	}
 	try {
 		const { error } = await resend().emails.send({
-			from: config.EMAIL_FROM,
+			from,
 			to: message.to,
 			subject: message.subject,
 			html: message.html,
@@ -147,8 +173,13 @@ export function renderOwnerGuestChange(booking: IBookingSummary, change: string)
 // --- Send wrappers ---
 
 export async function notifyOwnerOfRequest(booking: IBookingSummary): Promise<{ ok: boolean }> {
+	const to = await ownerRecipient();
+	if (!to) {
+		console.error("[email] skipped owner notice: set a recipient in Settings or OWNER_NOTIFY_EMAIL");
+		return { ok: false };
+	}
 	return sendEmail({
-		to: config.OWNER_NOTIFY_EMAIL,
+		to,
 		subject: `New ${KIND_LABEL[booking.kind]} from ${booking.name}`,
 		html: renderOwnerRequest(booking),
 	});
@@ -175,8 +206,13 @@ export async function sendCustomerStatus(
 }
 
 export async function notifyOwnerOfGuestChange(booking: IBookingSummary, change: string): Promise<{ ok: boolean }> {
+	const to = await ownerRecipient();
+	if (!to) {
+		console.error("[email] skipped owner notice: set a recipient in Settings or OWNER_NOTIFY_EMAIL");
+		return { ok: false };
+	}
 	return sendEmail({
-		to: config.OWNER_NOTIFY_EMAIL,
+		to,
 		subject: `${booking.name} ${change} their request`,
 		html: renderOwnerGuestChange(booking, change),
 	});

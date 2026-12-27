@@ -33,6 +33,18 @@ describe("parseContent", () => {
 		expect(() => parseContent("settings", { phone: "01", email: "a@b.c", serviceArea: "Here" })).not.toThrow();
 	});
 
+	it("keeps the optional notify and sender email fields", () => {
+		const parsed = parseContent("settings", {
+			phone: "01",
+			email: "a@b.c",
+			serviceArea: "Here",
+			notifyEmail: "boss@site.com",
+			fromEmail: "EcoPure <hi@site.com>",
+		}) as { notifyEmail?: string; fromEmail?: string };
+		expect(parsed.notifyEmail).toBe("boss@site.com");
+		expect(parsed.fromEmail).toBe("EcoPure <hi@site.com>");
+	});
+
 	it("requires at least one section on a legal page", () => {
 		expect(() => parseContent("legal", { title: "Privacy", sections: [] })).toThrow();
 	});
