@@ -18,6 +18,7 @@ export { default as Illustration, type TIllustration } from "./Illustration";
 export { default as Input } from "./Input";
 export { default as Label } from "./Label";
 export { default as LeafPanel } from "./LeafPanel";
+export { default as Modal } from "./Modal";
 export { default as Notice, type TNoticeTone } from "./Notice";
 export { default as PageHero } from "./PageHero";
 export { default as Prose } from "./Prose";

@@ -11,12 +11,12 @@ export const PageStyled = styled.div`
 
 export const CardStyled = styled.div`
 	width: 100%;
-	max-width: 400px;
+	max-width: 440px;
 	background: var(--ep-surface);
 	border: 1px solid var(--ep-line);
 	border-radius: var(--ep-radius-card);
 	box-shadow: var(--ep-shadow);
-	padding: 32px;
+	padding: 36px;
 `;
 
 export const BrandStyled = styled.div`

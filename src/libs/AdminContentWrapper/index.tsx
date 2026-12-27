@@ -1,31 +1,33 @@
 "use client";
 import { useRef, useState } from "react";
-import { Button, Empty, Failure, Field, Hint, Icon, Input, Label } from "@/components";
+import { Button, Empty, Failure, Field, Hint, Icon, Input, Label, Modal } from "@/components";
 import { createContentItem, deleteContentItem, updateContentItem, uploadImage, useContentList } from "@/hooks";
 import type { IContentRecord } from "@/server/services/content";
 import {
-	ActionsStyled,
 	FieldsStyled,
 	HeadStyled,
-	ItemCardStyled,
-	ItemTopStyled,
-	SavedStyled,
+	ListStyled,
+	PublishToggleStyled,
+	RowActionsStyled,
+	RowMainStyled,
+	RowStyled,
 	SectionBoxStyled,
 	TabStyled,
 	TabsStyled,
+	ToolbarStyled,
 } from "./styled";
 
 type TFieldSpec = { key: string; label: string; area?: boolean; number?: boolean };
 
-const TABS: { type: string; label: string }[] = [
-	{ type: "service", label: "Services" },
-	{ type: "review", label: "Reviews" },
-	{ type: "faq", label: "FAQ" },
-	{ type: "step", label: "Steps" },
-	{ type: "reason", label: "Reasons" },
-	{ type: "gallery", label: "Gallery" },
-	{ type: "settings", label: "Settings" },
-	{ type: "legal", label: "Legal" },
+const TABS: { type: string; label: string; singular: string }[] = [
+	{ type: "service", label: "Services", singular: "service" },
+	{ type: "review", label: "Reviews", singular: "review" },
+	{ type: "faq", label: "FAQ", singular: "FAQ" },
+	{ type: "step", label: "Steps", singular: "step" },
+	{ type: "reason", label: "Reasons", singular: "reason" },
+	{ type: "gallery", label: "Gallery", singular: "gallery item" },
+	{ type: "settings", label: "Settings", singular: "site settings" },
+	{ type: "legal", label: "Legal", singular: "page" },
 ];
 
 const SPECS: Record<string, TFieldSpec[]> = {
@@ -68,8 +70,9 @@ const SPECS: Record<string, TFieldSpec[]> = {
 	],
 };
 
-// The CMS editor. Each tab edits one content type; a save validates the type's
-// schema on the server, writes the document, and revalidates the public pages.
+// The CMS editor. Each tab lists one content type as compact rows; editing and
+// adding happen in a modal so the list stays scannable. A save validates the
+// type's schema on the server, writes the document, and revalidates public pages.
 export default function AdminContentWrapper() {
 	const [type, setType] = useState("service");
 
@@ -92,6 +95,28 @@ export default function AdminContentWrapper() {
 	);
 }
 
+function labelFor(type: string): { label: string; singular: string } {
+	const tab = TABS.find((t) => t.type === type);
+	return { label: tab?.label ?? type, singular: tab?.singular ?? type };
+}
+
+function rowTitle(type: string, item: IContentRecord): string {
+	if (type === "settings") return "Site settings";
+	const specs = SPECS[type] ?? [];
+	const first = specs[0] ? item.data?.[specs[0].key] : undefined;
+	return first ? String(first) : item.slug;
+}
+
+function rowMeta(type: string, item: IContentRecord): string {
+	if (type === "settings") {
+		return [item.data?.phone, item.data?.email].filter(Boolean).map(String).join(" · ");
+	}
+	const specs = SPECS[type] ?? [];
+	const second = specs[1] ? item.data?.[specs[1].key] : undefined;
+	const base = second ? String(second) : "";
+	return type === "review" && item.published === false ? [base, "Hidden"].filter(Boolean).join(" · ") : base;
+}
+
 // The generic editor for a content type backed by a field spec. Reviews add and
 // delete; other types edit in place. Settings is a single document.
 function ListEditor({ type }: { type: string }) {
@@ -99,11 +124,12 @@ function ListEditor({ type }: { type: string }) {
 	const specs = SPECS[type] ?? [];
 	const canAdd = type === "review";
 	const canDelete = type === "review";
-	const [adding, setAdding] = useState(false);
+	const canPublish = type === "review";
+	const { label, singular } = labelFor(type);
+	const [editing, setEditing] = useState<{ item?: IContentRecord; isNew?: boolean } | null>(null);
 
-	async function onAdd(data: Record<string, unknown>) {
+	async function onCreate(data: Record<string, unknown>) {
 		await createContentItem(type, { slug: `${type}-${crypto.randomUUID()}`, data, order: items.length });
-		setAdding(false);
 		await mutate();
 	}
 
@@ -112,59 +138,87 @@ function ListEditor({ type }: { type: string }) {
 
 	return (
 		<>
-			{items.length === 0 && !adding && (
-				<Empty
-					title={`No ${type} content yet`}
-					description={canAdd ? "Add the first item below." : "Run the seed to load the starter content."}
-				/>
-			)}
-
-			{items.map((item) => (
-				<ItemCard
-					key={item.id}
-					type={type}
-					item={item}
-					specs={specs}
-					canDelete={canDelete}
-					canPublish={type === "review"}
-					onChanged={mutate}
-				/>
-			))}
-
-			{canAdd &&
-				(adding ? (
-					<ItemCard
-						type={type}
-						specs={specs}
-						isNew
-						canPublish
-						onCreate={onAdd}
-						onCancel={() => setAdding(false)}
-						onChanged={mutate}
-					/>
-				) : (
-					<Button onClick={() => setAdding(true)}>
+			<ToolbarStyled>
+				<h2>{label}</h2>
+				{canAdd && (
+					<Button onClick={() => setEditing({ isNew: true })}>
 						<Icon name="plus" size={16} />
 						Add review
 					</Button>
-				))}
+				)}
+			</ToolbarStyled>
+
+			{items.length === 0 ? (
+				<Empty
+					title={`No ${label.toLowerCase()} yet`}
+					description={
+						canAdd
+							? "Add the first item with the button above."
+							: "Run the seed to load the starter content."
+					}
+				/>
+			) : (
+				<ListStyled>
+					{items.map((item) => (
+						<RowStyled key={item.id}>
+							<RowMainStyled>
+								<strong>{rowTitle(type, item)}</strong>
+								<span>{rowMeta(type, item)}</span>
+							</RowMainStyled>
+							<RowActionsStyled>
+								<Button variant="outline" onClick={() => setEditing({ item })}>
+									<Icon name="edit" size={16} />
+									Edit
+								</Button>
+							</RowActionsStyled>
+						</RowStyled>
+					))}
+				</ListStyled>
+			)}
+
+			{editing && (
+				<ContentModal
+					type={type}
+					singular={singular}
+					specs={specs}
+					item={editing.item}
+					isNew={editing.isNew}
+					canPublish={canPublish}
+					canDelete={canDelete && !editing.isNew}
+					onCreate={onCreate}
+					onChanged={mutate}
+					onClose={() => setEditing(null)}
+				/>
+			)}
 		</>
 	);
 }
 
-interface IItemCardProps {
+interface IContentModalProps {
 	type: string;
+	singular: string;
 	specs: TFieldSpec[];
 	item?: IContentRecord;
 	isNew?: boolean;
-	canDelete?: boolean;
 	canPublish?: boolean;
+	canDelete?: boolean;
+	onCreate: (data: Record<string, unknown>) => Promise<void>;
 	onChanged: () => void;
-	onCreate?: (data: Record<string, unknown>) => Promise<void>;
-	onCancel?: () => void;
+	onClose: () => void;
 }
 
-function ItemCard({ type, specs, item, isNew, canDelete, canPublish, onChanged, onCreate, onCancel }: IItemCardProps) {
+function ContentModal({
+	type,
+	singular,
+	specs,
+	item,
+	isNew,
+	canPublish,
+	canDelete,
+	onCreate,
+	onChanged,
+	onClose,
+}: IContentModalProps) {
 	const [values, setValues] = useState<Record<string, string>>(() => {
 		const initial: Record<string, string> = {};
 		for (const spec of specs) {
@@ -174,7 +228,7 @@ function ItemCard({ type, specs, item, isNew, canDelete, canPublish, onChanged, 
 		return initial;
 	});
 	const [published, setPublished] = useState(item?.published ?? true);
-	const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+	const [state, setState] = useState<"idle" | "saving" | "error">("idle");
 	const [message, setMessage] = useState<string | null>(null);
 
 	function buildData(): Record<string, unknown> {
@@ -194,14 +248,13 @@ function ItemCard({ type, specs, item, isNew, canDelete, canPublish, onChanged, 
 		setState("saving");
 		setMessage(null);
 		try {
-			if (isNew && onCreate) {
+			if (isNew) {
 				await onCreate(buildData());
 			} else if (item) {
 				await updateContentItem(type, item.id, { data: buildData(), published });
 				await onChanged();
 			}
-			setState("saved");
-			setTimeout(() => setState("idle"), 1800);
+			onClose();
 		} catch {
 			setState("error");
 			setMessage("Check the fields and try again.");
@@ -211,40 +264,57 @@ function ItemCard({ type, specs, item, isNew, canDelete, canPublish, onChanged, 
 	async function onDelete() {
 		if (!item) return;
 		setState("saving");
+		setMessage(null);
 		try {
 			await deleteContentItem(type, item.id);
 			await onChanged();
+			onClose();
 		} catch {
 			setState("error");
 			setMessage("Could not delete. Try again.");
 		}
 	}
 
-	return (
-		<ItemCardStyled>
-			<ItemTopStyled>
-				<strong>{isNew ? "New review" : values[specs[0]?.key] || item?.slug}</strong>
-				{canPublish && (
-					<label
-						style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--ep-fs-sm)" }}
-					>
-						<input
-							type="checkbox"
-							checked={published}
-							onChange={(event) => setPublished(event.target.checked)}
-							style={{ accentColor: "var(--ep-brand)" }}
-						/>
-						Published
-					</label>
-				)}
-			</ItemTopStyled>
+	const footer = (
+		<>
+			<Button onClick={onSave} disabled={state === "saving"}>
+				{state === "saving" ? "Saving…" : isNew ? "Add" : "Save"}
+			</Button>
+			<Button variant="ghost" onClick={onClose} disabled={state === "saving"}>
+				Cancel
+			</Button>
+			{canDelete && item && (
+				<Button variant="ghost" onClick={onDelete} disabled={state === "saving"}>
+					<Icon name="close" size={16} />
+					Delete
+				</Button>
+			)}
+			{canPublish && (
+				<PublishToggleStyled>
+					<input
+						type="checkbox"
+						checked={published}
+						onChange={(event) => setPublished(event.target.checked)}
+					/>
+					Published
+				</PublishToggleStyled>
+			)}
+		</>
+	);
 
+	return (
+		<Modal open onClose={onClose} title={`${isNew ? "Add" : "Edit"} ${singular}`} footer={footer}>
+			{state === "error" && (
+				<div style={{ marginBottom: 16 }}>
+					<Failure title="That didn't save" description={message ?? "Try again."} />
+				</div>
+			)}
 			<FieldsStyled>
 				{specs.map((spec) => (
 					<Field key={spec.key}>
-						<Label htmlFor={`${item?.id ?? "new"}-${spec.key}`}>{spec.label}</Label>
+						<Label htmlFor={`field-${spec.key}`}>{spec.label}</Label>
 						<Input
-							id={`${item?.id ?? "new"}-${spec.key}`}
+							id={`field-${spec.key}`}
 							multiline={spec.area}
 							type={spec.number ? "number" : "text"}
 							value={values[spec.key] ?? ""}
@@ -256,27 +326,7 @@ function ItemCard({ type, specs, item, isNew, canDelete, canPublish, onChanged, 
 					</Field>
 				))}
 			</FieldsStyled>
-
-			{state === "error" && <Failure title="That didn't save" description={message ?? "Try again."} />}
-
-			<ActionsStyled>
-				<Button onClick={onSave} disabled={state === "saving"}>
-					{state === "saving" ? "Saving…" : isNew ? "Add" : "Save"}
-				</Button>
-				{isNew && onCancel && (
-					<Button variant="ghost" onClick={onCancel}>
-						Cancel
-					</Button>
-				)}
-				{canDelete && item && (
-					<Button variant="ghost" onClick={onDelete} disabled={state === "saving"}>
-						<Icon name="close" size={16} />
-						Delete
-					</Button>
-				)}
-				{state === "saved" && <SavedStyled>Saved</SavedStyled>}
-			</ActionsStyled>
-		</ItemCardStyled>
+		</Modal>
 	);
 }
 
@@ -317,32 +367,62 @@ function ImageUpload({ onUploaded }: { onUploaded: (url: string) => void }) {
 	);
 }
 
-// The legal editor: privacy and terms, each a title plus heading/body sections.
-function LegalEditor() {
-	const { items, error, isLoading, mutate } = useContentList("legal");
-	if (error) return <Failure title="Could not load legal pages" description="Refresh the page to try again." />;
-	if (isLoading) return <p style={{ color: "var(--ep-muted)" }}>Loading…</p>;
-	return (
-		<>
-			{items.map((item) => (
-				<LegalCard key={item.id} item={item} onChanged={mutate} />
-			))}
-		</>
-	);
-}
-
 interface ILegalData {
 	title: string;
 	updated?: string;
 	sections: { heading: string; body: string }[];
 }
 
-function LegalCard({ item, onChanged }: { item: IContentRecord; onChanged: () => void }) {
+// The legal editor: privacy and terms, each a title plus heading/body sections,
+// edited in a modal.
+function LegalEditor() {
+	const { items, error, isLoading, mutate } = useContentList("legal");
+	const [editing, setEditing] = useState<IContentRecord | null>(null);
+
+	if (error) return <Failure title="Could not load legal pages" description="Refresh the page to try again." />;
+	if (isLoading) return <p style={{ color: "var(--ep-muted)" }}>Loading…</p>;
+
+	return (
+		<>
+			<ToolbarStyled>
+				<h2>Legal</h2>
+			</ToolbarStyled>
+			<ListStyled>
+				{items.map((item) => (
+					<RowStyled key={item.id}>
+						<RowMainStyled>
+							<strong style={{ textTransform: "capitalize" }}>{item.slug}</strong>
+							<span>{String((item.data as unknown as ILegalData).title ?? "")}</span>
+						</RowMainStyled>
+						<RowActionsStyled>
+							<Button variant="outline" onClick={() => setEditing(item)}>
+								<Icon name="edit" size={16} />
+								Edit
+							</Button>
+						</RowActionsStyled>
+					</RowStyled>
+				))}
+			</ListStyled>
+
+			{editing && <LegalModal item={editing} onChanged={mutate} onClose={() => setEditing(null)} />}
+		</>
+	);
+}
+
+function LegalModal({
+	item,
+	onChanged,
+	onClose,
+}: {
+	item: IContentRecord;
+	onChanged: () => void;
+	onClose: () => void;
+}) {
 	const data = item.data as unknown as ILegalData;
 	const [title, setTitle] = useState(data.title ?? "");
 	const [updated, setUpdated] = useState(data.updated ?? "");
 	const [sections, setSections] = useState(data.sections ?? []);
-	const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+	const [state, setState] = useState<"idle" | "saving" | "error">("idle");
 
 	function setSection(index: number, key: "heading" | "body", value: string) {
 		setSections((prev) => prev.map((section, i) => (i === index ? { ...section, [key]: value } : section)));
@@ -351,49 +431,59 @@ function LegalCard({ item, onChanged }: { item: IContentRecord; onChanged: () =>
 	async function onSave() {
 		setState("saving");
 		try {
-			await updateContentItem("legal", item.id, {
-				data: { title, updated: updated || undefined, sections },
-			});
+			await updateContentItem("legal", item.id, { data: { title, updated: updated || undefined, sections } });
 			await onChanged();
-			setState("saved");
-			setTimeout(() => setState("idle"), 1800);
+			onClose();
 		} catch {
 			setState("error");
 		}
 	}
 
+	const footer = (
+		<>
+			<Button onClick={onSave} disabled={state === "saving"}>
+				{state === "saving" ? "Saving…" : "Save"}
+			</Button>
+			<Button variant="ghost" onClick={onClose} disabled={state === "saving"}>
+				Cancel
+			</Button>
+			<Button variant="outline" onClick={() => setSections((prev) => [...prev, { heading: "", body: "" }])}>
+				<Icon name="plus" size={16} />
+				Add section
+			</Button>
+		</>
+	);
+
 	return (
-		<ItemCardStyled>
-			<ItemTopStyled>
-				<strong style={{ textTransform: "capitalize" }}>{item.slug}</strong>
-			</ItemTopStyled>
+		<Modal open onClose={onClose} title={`Edit ${item.slug} page`} footer={footer}>
+			{state === "error" && (
+				<div style={{ marginBottom: 16 }}>
+					<Failure title="That didn't save" description="Check the fields and try again." />
+				</div>
+			)}
 			<FieldsStyled>
 				<Field>
-					<Label htmlFor={`${item.id}-title`}>Title</Label>
-					<Input id={`${item.id}-title`} value={title} onChange={(event) => setTitle(event.target.value)} />
+					<Label htmlFor="legal-title">Title</Label>
+					<Input id="legal-title" value={title} onChange={(event) => setTitle(event.target.value)} />
 				</Field>
 				<Field>
-					<Label htmlFor={`${item.id}-updated`}>Last updated</Label>
-					<Input
-						id={`${item.id}-updated`}
-						value={updated}
-						onChange={(event) => setUpdated(event.target.value)}
-					/>
+					<Label htmlFor="legal-updated">Last updated</Label>
+					<Input id="legal-updated" value={updated} onChange={(event) => setUpdated(event.target.value)} />
 				</Field>
 				{sections.map((section, index) => (
 					<SectionBoxStyled key={index}>
 						<Field>
-							<Label htmlFor={`${item.id}-h-${index}`}>Heading</Label>
+							<Label htmlFor={`legal-h-${index}`}>Heading</Label>
 							<Input
-								id={`${item.id}-h-${index}`}
+								id={`legal-h-${index}`}
 								value={section.heading}
 								onChange={(event) => setSection(index, "heading", event.target.value)}
 							/>
 						</Field>
 						<Field>
-							<Label htmlFor={`${item.id}-b-${index}`}>Body</Label>
+							<Label htmlFor={`legal-b-${index}`}>Body</Label>
 							<Input
-								id={`${item.id}-b-${index}`}
+								id={`legal-b-${index}`}
 								multiline
 								value={section.body}
 								onChange={(event) => setSection(index, "body", event.target.value)}
@@ -409,17 +499,6 @@ function LegalCard({ item, onChanged }: { item: IContentRecord; onChanged: () =>
 					</SectionBoxStyled>
 				))}
 			</FieldsStyled>
-			{state === "error" && <Failure title="That didn't save" description="Check the fields and try again." />}
-			<ActionsStyled>
-				<Button onClick={onSave} disabled={state === "saving"}>
-					{state === "saving" ? "Saving…" : "Save"}
-				</Button>
-				<Button variant="outline" onClick={() => setSections((prev) => [...prev, { heading: "", body: "" }])}>
-					<Icon name="plus" size={16} />
-					Add section
-				</Button>
-				{state === "saved" && <SavedStyled>Saved</SavedStyled>}
-			</ActionsStyled>
-		</ItemCardStyled>
+		</Modal>
 	);
 }
