@@ -15,7 +15,9 @@ const envSchema = z.object({
 	NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 	MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
 	NEXT_PUBLIC_SITE_URL: z.string().url("NEXT_PUBLIC_SITE_URL must be an absolute URL"),
-	RESEND_API_KEY: z.string().min(1, "RESEND_API_KEY is required"),
+	// Optional: email is a non-critical feature. When the key is unset, email is
+	// disabled (notices are logged) rather than blocking boot.
+	RESEND_API_KEY: z.string().min(1).optional(),
 	// Optional: the sender and owner-notice addresses are configured in the admin
 	// Settings and only fall back to these env vars when a setting is left blank.
 	EMAIL_FROM: z.string().min(1).optional(),
@@ -34,20 +36,20 @@ if (!parsed.success) {
 
 const env = parsed.data;
 
-const emailEnabled = !env.RESEND_API_KEY.startsWith(PLACEHOLDERS.resend);
+const emailEnabled = env.RESEND_API_KEY !== undefined && !env.RESEND_API_KEY.startsWith(PLACEHOLDERS.resend);
 const uploadEnabled =
 	!env.IMAGEKIT_PRIVATE_KEY.startsWith(PLACEHOLDERS.imagekitPrivate) &&
 	!env.IMAGEKIT_PUBLIC_KEY.startsWith(PLACEHOLDERS.imagekitPublic) &&
 	!env.IMAGEKIT_URL_ENDPOINT.includes(PLACEHOLDERS.imagekitEndpoint);
 const secretIsPlaceholder = env.JWT_SECRET.startsWith(PLACEHOLDERS.jwt);
 
-// Fail closed in production: a deploy with placeholder email, upload, or signing
-// keys refuses to boot rather than silently dropping email or signing tokens
-// with a guessable secret. Development and test keep running with placeholders —
-// each feature degrades on its own (email is logged, upload is disabled).
+// Fail closed in production: a deploy with placeholder upload or signing keys
+// refuses to boot rather than signing tokens with a guessable secret or pointing
+// at a demo upload account. Email is a non-critical feature — when its key is
+// unset or a placeholder it stays disabled (notices are logged) and boot
+// continues, matching how upload degrades outside production.
 if (env.NODE_ENV === "production") {
 	const missing: string[] = [];
-	if (!emailEnabled) missing.push("RESEND_API_KEY");
 	if (!uploadEnabled) missing.push("IMAGEKIT_* keys");
 	if (secretIsPlaceholder) missing.push("JWT_SECRET");
 	if (missing.length > 0) {
