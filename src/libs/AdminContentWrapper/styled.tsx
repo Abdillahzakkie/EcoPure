@@ -22,7 +22,9 @@ export const TabsStyled = styled.div`
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
-	margin-bottom: 24px;
+	margin-bottom: 20px;
+	padding-bottom: 20px;
+	border-bottom: 1px solid var(--ep-line);
 `;
 
 export const TabStyled = styled.button<{ $on: boolean }>`
@@ -38,44 +40,73 @@ export const TabStyled = styled.button<{ $on: boolean }>`
 	cursor: pointer;
 `;
 
-export const ItemCardStyled = styled.div`
-	background: var(--ep-surface);
-	border: 1px solid var(--ep-line);
-	border-radius: var(--ep-radius-card);
-	box-shadow: var(--ep-shadow-sm);
-	padding: 22px;
-	margin-bottom: 16px;
-`;
-
-export const ItemTopStyled = styled.div`
+export const ToolbarStyled = styled.div`
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
+	flex-wrap: wrap;
 	gap: 12px;
-	margin-bottom: 14px;
+	margin-bottom: 16px;
+
+	h2 {
+		margin: 0;
+		font-size: var(--ep-fs-lg);
+	}
+`;
+
+export const ListStyled = styled.ul`
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+`;
+
+export const RowStyled = styled.li`
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px 16px;
+	flex-wrap: wrap;
+	padding: 14px 18px;
+	background: var(--ep-surface);
+	border: 1px solid var(--ep-line);
+	border-radius: var(--ep-radius-md);
+`;
+
+export const RowMainStyled = styled.div`
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
 
 	strong {
 		font-size: var(--ep-fs);
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
+	span {
+		color: var(--ep-muted);
+		font-size: var(--ep-fs-sm);
+		display: -webkit-box;
+		-webkit-line-clamp: 1;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+`;
+
+export const RowActionsStyled = styled.div`
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex: none;
 `;
 
 export const FieldsStyled = styled.div`
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
-`;
-
-export const ActionsStyled = styled.div`
-	display: flex;
-	flex-wrap: wrap;
-	gap: 10px;
-	margin-top: 16px;
-`;
-
-export const SavedStyled = styled.span`
-	color: var(--ep-brand);
-	font-size: var(--ep-fs-sm);
-	font-weight: 600;
+	gap: 16px;
 `;
 
 export const SectionBoxStyled = styled.div`
@@ -86,5 +117,19 @@ export const SectionBoxStyled = styled.div`
 	background: var(--ep-surface-soft);
 	border: 1px solid var(--ep-line);
 	border-radius: var(--ep-radius-sm);
-	margin-bottom: 12px;
+`;
+
+export const PublishToggleStyled = styled.label`
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin-left: auto;
+	font-size: var(--ep-fs-sm);
+	color: var(--ep-muted);
+
+	input {
+		accent-color: var(--ep-brand);
+		width: 18px;
+		height: 18px;
+	}
 `;

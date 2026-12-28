@@ -3,7 +3,17 @@ import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { Button, Icon } from "@/components";
 import { api } from "@/constants";
-import { BarInnerStyled, BarStyled, BrandStyled, MainStyled, NavLinkStyled, NavStyled, ShellStyled } from "./styled";
+import {
+	AccountStyled,
+	BrandStyled,
+	EmailStyled,
+	MainStyled,
+	NavLinkStyled,
+	NavStyled,
+	ShellStyled,
+	SidebarStyled,
+	SpacerStyled,
+} from "./styled";
 
 const NAV = [
 	{ href: "/admin", label: "Inbox", icon: "inbox" as const },
@@ -12,8 +22,8 @@ const NAV = [
 	{ href: "/admin/account", label: "Account", icon: "user" as const },
 ];
 
-// The admin chrome: a top bar with the brand, section nav, and sign out, around
-// the admin pages.
+// The admin chrome: a left sidebar with the brand, section nav, and sign out on
+// desktop, which collapses to a top bar on narrow screens, around the pages.
 export default function AdminShell({ email, children }: { email: string; children: ReactNode }) {
 	const pathname = usePathname();
 	const router = useRouter();
@@ -31,27 +41,29 @@ export default function AdminShell({ email, children }: { email: string; childre
 
 	return (
 		<ShellStyled>
-			<BarStyled>
-				<BarInnerStyled>
-					<BrandStyled>
-						<Icon name="leaf" size={20} />
-						<strong>EcoPure</strong>
-						<span>Admin</span>
-					</BrandStyled>
-					<NavStyled aria-label="Admin sections">
-						{NAV.map((item) => (
-							<NavLinkStyled key={item.href} href={item.href} $on={isActive(item.href)}>
-								<Icon name={item.icon} size={16} />
-								{item.label}
-							</NavLinkStyled>
-						))}
-					</NavStyled>
-					<Button variant="ghost" onClick={signOut} title={`Signed in as ${email}`}>
+			<SidebarStyled>
+				<BrandStyled>
+					<Icon name="leaf" size={20} />
+					<strong>EcoPure</strong>
+					<span>Admin</span>
+				</BrandStyled>
+				<NavStyled aria-label="Admin sections">
+					{NAV.map((item) => (
+						<NavLinkStyled key={item.href} href={item.href} $on={isActive(item.href)}>
+							<Icon name={item.icon} size={18} />
+							{item.label}
+						</NavLinkStyled>
+					))}
+				</NavStyled>
+				<SpacerStyled />
+				<AccountStyled>
+					<EmailStyled title={email}>{email}</EmailStyled>
+					<Button variant="ghost" onClick={signOut}>
 						<Icon name="logout" size={16} />
 						Sign out
 					</Button>
-				</BarInnerStyled>
-			</BarStyled>
+				</AccountStyled>
+			</SidebarStyled>
 			<MainStyled>{children}</MainStyled>
 		</ShellStyled>
 	);

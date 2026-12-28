@@ -84,3 +84,24 @@ test("the owner registers and signs in with a passkey", async ({ page, context }
 	expect(authResponse.status()).toBe(200);
 	await expect(page).toHaveURL(`${origin}/admin`);
 });
+
+// Add a review through the content editor's modal, then confirm the modal closes
+// and the new row appears.
+test("the owner adds a review in the content modal", async ({ page }) => {
+	await signInWithPassword(page);
+	await page.goto("/admin/content");
+	await waitForHydration(page);
+
+	await page.getByRole("button", { name: "Reviews", exact: true }).click();
+	await page.getByRole("button", { name: /Add review/i }).click();
+
+	const dialog = page.getByRole("dialog");
+	await expect(dialog).toBeVisible();
+	await dialog.getByLabel("Customer name").fill("E2E Reviewer");
+	await dialog.getByLabel("Review", { exact: true }).fill("Spotless work, highly recommend.");
+	await dialog.getByLabel(/Rating/).fill("5");
+	await dialog.getByRole("button", { name: "Add", exact: true }).click();
+
+	await expect(page.getByRole("dialog")).toBeHidden();
+	await expect(page.getByText("E2E Reviewer")).toBeVisible();
+});
