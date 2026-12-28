@@ -17,7 +17,7 @@ import {
 	ToolbarStyled,
 } from "./styled";
 
-type TFieldSpec = { key: string; label: string; area?: boolean; number?: boolean };
+type TFieldSpec = { key: string; label: string; area?: boolean; number?: boolean; image?: boolean };
 
 const TABS: { type: string; label: string; singular: string }[] = [
 	{ type: "service", label: "Services", singular: "service" },
@@ -58,7 +58,7 @@ const SPECS: Record<string, TFieldSpec[]> = {
 	gallery: [
 		{ key: "title", label: "Title" },
 		{ key: "caption", label: "Caption", area: true },
-		{ key: "image", label: "Illustration key or image URL" },
+		{ key: "image", label: "Illustration key or image URL", image: true },
 	],
 	settings: [
 		{ key: "phone", label: "Phone" },
@@ -67,6 +67,10 @@ const SPECS: Record<string, TFieldSpec[]> = {
 		{ key: "addressNote", label: "Address note (optional)" },
 		{ key: "notifyEmail", label: "Booking notice email (where new requests go)" },
 		{ key: "fromEmail", label: "Sender address (must match your verified email domain)" },
+		{ key: "businessName", label: "Business name (shown in the header, footer, and browser tab)" },
+		{ key: "tagline", label: "Tagline (short strapline shown in the footer and metadata)" },
+		{ key: "logoUrl", label: "Logo image (replaces the wordmark; leave blank to keep it)", image: true },
+		{ key: "faviconUrl", label: "Favicon (browser-tab icon)", image: true },
 	],
 };
 
@@ -320,8 +324,8 @@ function ContentModal({
 							value={values[spec.key] ?? ""}
 							onChange={(event) => setValues((prev) => ({ ...prev, [spec.key]: event.target.value }))}
 						/>
-						{spec.key === "image" && (
-							<ImageUpload onUploaded={(url) => setValues((prev) => ({ ...prev, image: url }))} />
+						{spec.image && (
+							<ImageUpload onUploaded={(url) => setValues((prev) => ({ ...prev, [spec.key]: url }))} />
 						)}
 					</Field>
 				))}

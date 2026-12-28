@@ -36,8 +36,15 @@ export default function Footer({ settings }: { settings: TSettingsPublic }) {
 			<InnerStyled>
 				<TopStyled>
 					<AboutStyled>
-						<BrandLogo light />
-						<TaglineStyled>Eco-friendly cleaning for homes and offices.</TaglineStyled>
+						<BrandLogo
+							light
+							logoUrl={settings.logoUrl}
+							name={settings.businessName}
+							tagline={settings.tagline}
+						/>
+						<TaglineStyled>
+							{settings.tagline ?? "Eco-friendly cleaning for homes and offices."}
+						</TaglineStyled>
 					</AboutStyled>
 
 					<ColStyled>

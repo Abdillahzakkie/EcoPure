@@ -105,3 +105,26 @@ test("the owner adds a review in the content modal", async ({ page }) => {
 	await expect(page.getByRole("dialog")).toBeHidden();
 	await expect(page.getByText("E2E Reviewer")).toBeVisible();
 });
+
+// Set the business name in Settings and confirm it reaches the public site, so
+// the branding settings flow end to end through the cached content layer.
+test("the owner sets the business name and it shows on the public site", async ({ page }) => {
+	await signInWithPassword(page);
+	await page.goto("/admin/content");
+	await waitForHydration(page);
+
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
+	await page.getByRole("button", { name: "Edit" }).first().click();
+	const dialog = page.getByRole("dialog");
+	await expect(dialog).toBeVisible();
+	await dialog.getByLabel(/Business name/).fill("Sparkle Clean Co");
+	await dialog.getByRole("button", { name: "Save", exact: true }).click();
+	await expect(page.getByRole("dialog")).toBeHidden();
+
+	// The public site reads settings through a cached, tag-revalidated layer, so
+	// reload until the new name propagates rather than assuming the first render.
+	await expect(async () => {
+		await page.goto("/");
+		await expect(page.getByText("Sparkle Clean Co").first()).toBeVisible({ timeout: 2000 });
+	}).toPass({ timeout: 15000 });
+});

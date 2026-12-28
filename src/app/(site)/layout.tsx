@@ -11,7 +11,17 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
 
 	return (
 		<SiteShell
-			header={<Header items={SITE_NAV} cta={SITE_CTA} phone={settings.phone} announce={ANNOUNCE} />}
+			header={
+				<Header
+					items={SITE_NAV}
+					cta={SITE_CTA}
+					phone={settings.phone}
+					announce={ANNOUNCE}
+					logoUrl={settings.logoUrl}
+					brandName={settings.businessName}
+					tagline={settings.tagline}
+				/>
+			}
 			footer={<Footer settings={settings} />}
 		>
 			{children}
