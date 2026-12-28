@@ -1,17 +1,38 @@
-import { BrandLinkStyled, MarkStyled, NameStyled, TagStyled, WordStyled } from "./styled";
+import { BrandLinkStyled, LogoImgStyled, MarkStyled, NameStyled, TagStyled, WordStyled } from "./styled";
 
 interface IBrandLogoProps {
 	// Use the light variant on the dark footer.
 	light?: boolean;
 	href?: string;
+	// Admin branding. When set, the uploaded logo and business name replace the
+	// built-in wordmark; each is optional and falls back on its own.
+	logoUrl?: string;
+	name?: string;
+	tagline?: string;
 }
 
-// The EcoPure wordmark: a leaf mark with sparkle plus the two-line name. The leaf
-// fills with currentColor so the one component serves the header (green) and the
-// footer (white).
-export default function BrandLogo({ light, href = "/" }: IBrandLogoProps) {
+// The brand lockup. By default it draws the EcoPure leaf mark and two-line
+// wordmark; the leaf fills with currentColor so one component serves the header
+// (green) and the footer (white). When the owner uploads a logo or sets a
+// business name in admin Settings, those replace the defaults.
+export default function BrandLogo({ light, href = "/", logoUrl, name, tagline }: IBrandLogoProps) {
+	const label = name ?? "EcoPure Cleaning";
+
+	if (logoUrl) {
+		return (
+			<BrandLinkStyled href={href} $light={light} aria-label={`${label}, home`}>
+				<LogoImgStyled src={logoUrl} alt={label} />
+			</BrandLinkStyled>
+		);
+	}
+
+	// Default wordmark. A custom business name replaces "EcoPure" and shows its
+	// own tagline (if any); the stock brand keeps the "Cleaning" strapline.
+	const nameText = name ?? "EcoPure";
+	const tagText = name ? tagline : "Cleaning";
+
 	return (
-		<BrandLinkStyled href={href} $light={light} aria-label="EcoPure Cleaning, home">
+		<BrandLinkStyled href={href} $light={light} aria-label={`${label}, home`}>
 			<MarkStyled $light={light} aria-hidden="true">
 				<svg width="38" height="38" viewBox="0 0 38 38" fill="none" focusable="false">
 					<path
@@ -24,8 +45,8 @@ export default function BrandLogo({ light, href = "/" }: IBrandLogoProps) {
 				</svg>
 			</MarkStyled>
 			<WordStyled>
-				<NameStyled>EcoPure</NameStyled>
-				<TagStyled $light={light}>Cleaning</TagStyled>
+				<NameStyled>{nameText}</NameStyled>
+				{tagText && <TagStyled $light={light}>{tagText}</TagStyled>}
 			</WordStyled>
 		</BrandLinkStyled>
 	);

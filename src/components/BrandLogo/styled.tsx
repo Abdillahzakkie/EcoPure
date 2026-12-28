@@ -18,6 +18,14 @@ export const MarkStyled = styled.span<{ $light?: boolean }>`
 	color: ${({ $light }) => ($light ? "#ffffff" : "var(--ep-brand)")};
 `;
 
+export const LogoImgStyled = styled.img`
+	display: block;
+	height: 40px;
+	width: auto;
+	max-width: 200px;
+	object-fit: contain;
+`;
+
 export const WordStyled = styled.span`
 	display: flex;
 	flex-direction: column;

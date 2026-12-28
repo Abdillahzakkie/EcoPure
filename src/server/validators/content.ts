@@ -63,6 +63,12 @@ export const settingsSchema = z.object({
 	// blank, each falls back to the OWNER_NOTIFY_EMAIL and EMAIL_FROM env vars.
 	notifyEmail: z.string().trim().max(120).optional(),
 	fromEmail: z.string().trim().max(160).optional(),
+	// Branding, all optional. Each falls back to the built-in wordmark, favicon,
+	// name, and strapline when left blank.
+	logoUrl: z.string().trim().max(400).optional(),
+	faviconUrl: z.string().trim().max(400).optional(),
+	businessName: z.string().trim().max(80).optional(),
+	tagline: z.string().trim().max(160).optional(),
 });
 
 export const legalSectionSchema = z.object({

@@ -19,7 +19,20 @@ export default async function globalSetup() {
 		db.collection("availabilityrules").deleteMany({}),
 		db.collection("bookings").deleteMany({}),
 		db.collection("passkeys").deleteMany({}),
+		db.collection("contents").deleteMany({}),
 	]);
+
+	// Seed the settings singleton with the same placeholder values the public
+	// pages fall back to, so the admin has a row to edit (branding tests) while
+	// the public output stays identical to the unseeded fallback.
+	await db.collection("contents").insertOne({
+		type: "settings",
+		slug: "singleton",
+		data: { phone: "[YOUR PHONE]", email: "[YOUR EMAIL]", serviceArea: "[YOUR SERVICE AREA]", addressNote: "" },
+		order: 0,
+		createdAt: new Date(),
+		updatedAt: new Date(),
+	});
 
 	const email = (process.env.ADMIN_EMAIL || "owner@example.com").toLowerCase();
 	const passwordHash = await bcrypt.hash(process.env.ADMIN_PASSWORD || "e2e-password-123", 12);

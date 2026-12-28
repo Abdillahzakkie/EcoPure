@@ -26,12 +26,15 @@ interface IHeaderProps {
 	phone: string;
 	announce?: string;
 	activeHref?: string;
+	logoUrl?: string;
+	brandName?: string;
+	tagline?: string;
 }
 
 // The sticky site header: an announcement bar, the brand, the section nav, a
 // phone link, and the one primary action (green). Nav items and the phone come
 // from the page and settings, so no copy is baked into the layout.
-export default function Header({ items, cta, phone, announce, activeHref }: IHeaderProps) {
+export default function Header({ items, cta, phone, announce, activeHref, logoUrl, brandName, tagline }: IHeaderProps) {
 	const [open, setOpen] = useState(false);
 	// A bracketed placeholder phone is not a dialable number; show it as text.
 	const telHref = phone.startsWith("[") ? undefined : `tel:${phone.replace(/\s+/g, "")}`;
@@ -40,7 +43,7 @@ export default function Header({ items, cta, phone, announce, activeHref }: IHea
 		<HeaderStyled>
 			{announce && <AnnounceStyled>{announce}</AnnounceStyled>}
 			<BarStyled>
-				<BrandLogo />
+				<BrandLogo logoUrl={logoUrl} name={brandName} tagline={tagline} />
 				<NavStyled aria-label="Primary">
 					{items.map((item) => (
 						<NavLinkStyled

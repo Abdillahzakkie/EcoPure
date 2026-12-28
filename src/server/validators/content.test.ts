@@ -45,6 +45,22 @@ describe("parseContent", () => {
 		expect(parsed.fromEmail).toBe("EcoPure <hi@site.com>");
 	});
 
+	it("keeps the optional branding fields", () => {
+		const parsed = parseContent("settings", {
+			phone: "01",
+			email: "a@b.c",
+			serviceArea: "Here",
+			logoUrl: "https://ik.imagekit.io/x/logo.png",
+			faviconUrl: "https://ik.imagekit.io/x/icon.png",
+			businessName: "Sparkle Clean Co",
+			tagline: "Spotless, every time",
+		}) as { logoUrl?: string; faviconUrl?: string; businessName?: string; tagline?: string };
+		expect(parsed.logoUrl).toBe("https://ik.imagekit.io/x/logo.png");
+		expect(parsed.faviconUrl).toBe("https://ik.imagekit.io/x/icon.png");
+		expect(parsed.businessName).toBe("Sparkle Clean Co");
+		expect(parsed.tagline).toBe("Spotless, every time");
+	});
+
 	it("requires at least one section on a legal page", () => {
 		expect(() => parseContent("legal", { title: "Privacy", sections: [] })).toThrow();
 	});
