@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminBookingActionSchema, loginSchema } from "./admin";
+import { adminBookingActionSchema, changePasswordSchema, loginSchema, resetPasswordSchema } from "./admin";
 
 describe("loginSchema", () => {
 	it("accepts a valid email and password", () => {
@@ -39,5 +39,26 @@ describe("adminBookingActionSchema", () => {
 				confirmedSlot: { date: "nope", window: "morning" },
 			}).success,
 		).toBe(false);
+	});
+});
+
+describe("changePasswordSchema", () => {
+	it("accepts a current password and an 8+ character new password", () => {
+		expect(changePasswordSchema.safeParse({ currentPassword: "old", newPassword: "newpass12" }).success).toBe(true);
+	});
+	it("rejects a new password shorter than 8 characters", () => {
+		expect(changePasswordSchema.safeParse({ currentPassword: "old", newPassword: "short" }).success).toBe(false);
+	});
+	it("rejects a missing current password", () => {
+		expect(changePasswordSchema.safeParse({ currentPassword: "", newPassword: "newpass12" }).success).toBe(false);
+	});
+});
+
+describe("resetPasswordSchema", () => {
+	it("accepts an 8+ character password", () => {
+		expect(resetPasswordSchema.safeParse({ newPassword: "resetpass1" }).success).toBe(true);
+	});
+	it("rejects a password shorter than 8 characters", () => {
+		expect(resetPasswordSchema.safeParse({ newPassword: "no" }).success).toBe(false);
 	});
 });

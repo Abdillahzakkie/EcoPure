@@ -23,3 +23,19 @@ export const adminBookingActionSchema = z.discriminatedUnion("action", [
 ]);
 
 export type TAdminBookingAction = z.infer<typeof adminBookingActionSchema>;
+
+// A new admin password: long enough to resist guessing, capped to a sane length.
+const newPasswordField = z.string().min(8, "Use at least 8 characters").max(200);
+
+// The signed-in admin changing their own password: prove the current one first.
+export const changePasswordSchema = z.object({
+	currentPassword: z.string().min(1, "Enter your current password"),
+	newPassword: newPasswordField,
+});
+
+export type TChangePasswordInput = z.infer<typeof changePasswordSchema>;
+
+// An admin resetting another admin's password after a lockout.
+export const resetPasswordSchema = z.object({ newPassword: newPasswordField });
+
+export type TResetPasswordInput = z.infer<typeof resetPasswordSchema>;

@@ -128,3 +128,48 @@ test("the owner sets the business name and it shows on the public site", async (
 		await expect(page.getByText("Sparkle Clean Co").first()).toBeVisible({ timeout: 2000 });
 	}).toPass({ timeout: 15000 });
 });
+
+// Change the owner's own password, then change it back so the sign-in account is
+// unchanged for the rest of the suite. The revert proves the first change
+// persisted, since it must supply the temporary password as the current one.
+test("the owner changes their own password", async ({ page }) => {
+	await signInWithPassword(page);
+	await page.goto("/admin/account");
+	await waitForHydration(page);
+
+	await page.locator("#current-password").fill(ADMIN_PASSWORD);
+	await page.locator("#new-password").fill("temp-password-1");
+	await page.locator("#confirm-password").fill("temp-password-1");
+	await page.getByRole("button", { name: "Update password" }).click();
+	await expect(page.getByText("Password updated.")).toBeVisible();
+	await expect(page.locator("#current-password")).toHaveValue("");
+
+	await page.locator("#current-password").fill("temp-password-1");
+	await page.locator("#new-password").fill(ADMIN_PASSWORD);
+	await page.locator("#confirm-password").fill(ADMIN_PASSWORD);
+	await page.getByRole("button", { name: "Update password" }).click();
+	await expect(page.locator("#current-password")).toHaveValue("");
+});
+
+// Reset and remove a second admin, and confirm the owner can not remove their
+// own account (no remove action on their own row).
+test("the owner resets and removes another admin, but not themselves", async ({ page }) => {
+	await signInWithPassword(page);
+	await page.goto("/admin/account");
+	await waitForHydration(page);
+
+	const ownRow = page.locator("li", { hasText: ADMIN_EMAIL });
+	await expect(ownRow.getByText("You")).toBeVisible();
+	await expect(ownRow.getByRole("button", { name: "Remove" })).toHaveCount(0);
+
+	const staffRow = page.locator("li", { hasText: "staff@example.com" });
+	await staffRow.getByRole("button", { name: "Reset password" }).click();
+	const dialog = page.getByRole("dialog");
+	await dialog.locator("#reset-password").fill("staff-new-pass-1");
+	await dialog.getByRole("button", { name: "Set new password" }).click();
+	await expect(page.getByRole("dialog")).toBeHidden();
+
+	page.on("dialog", (d) => d.accept());
+	await staffRow.getByRole("button", { name: "Remove" }).click();
+	await expect(page.locator("li", { hasText: "staff@example.com" })).toHaveCount(0);
+});
