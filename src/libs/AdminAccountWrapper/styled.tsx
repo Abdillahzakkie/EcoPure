@@ -25,11 +25,27 @@ export const CardStyled = styled.div`
 	box-shadow: var(--ep-shadow-sm);
 	padding: 26px;
 	max-width: 640px;
+	margin-bottom: 20px;
 
 	h2 {
 		margin: 0 0 6px;
 		font-size: var(--ep-fs-lg);
 	}
+`;
+
+export const FormStyled = styled.form`
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	margin-top: 16px;
+	max-width: 360px;
+`;
+
+export const ActionsStyled = styled.div`
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-shrink: 0;
 `;
 
 export const ListStyled = styled.ul`

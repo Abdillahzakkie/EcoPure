@@ -36,14 +36,26 @@ export default async function globalSetup() {
 
 	const email = (process.env.ADMIN_EMAIL || "owner@example.com").toLowerCase();
 	const passwordHash = await bcrypt.hash(process.env.ADMIN_PASSWORD || "e2e-password-123", 12);
-	await db.collection("adminusers").insertOne({
-		email,
-		passwordHash,
-		name: process.env.ADMIN_NAME || "EcoPure owner",
-		status: "active",
-		createdAt: new Date(),
-		updatedAt: new Date(),
-	});
+	await db.collection("adminusers").insertMany([
+		{
+			email,
+			passwordHash,
+			name: process.env.ADMIN_NAME || "EcoPure owner",
+			status: "active",
+			createdAt: new Date(),
+			updatedAt: new Date(),
+		},
+		// A second admin the team-management tests reset and remove. Created after
+		// the owner so it sorts last and never collides with the sign-in account.
+		{
+			email: "staff@example.com",
+			passwordHash,
+			name: "EcoPure staff",
+			status: "active",
+			createdAt: new Date(Date.now() + 1000),
+			updatedAt: new Date(),
+		},
+	]);
 
 	const rules: Record<string, unknown>[] = [];
 	for (let weekday = 1; weekday <= 6; weekday++) {
