@@ -33,14 +33,16 @@ describe("uploadImage", () => {
 		await expect(uploadImage(imageFile(10, "text/plain", "notes.txt"))).rejects.toMatchObject({ status: 400 });
 	});
 
-	it("returns the hosted URL on success", async () => {
-		vi.stubGlobal(
-			"fetch",
-			vi
-				.fn()
-				.mockResolvedValue({ ok: true, json: async () => ({ url: "https://ik.imagekit.io/ecopure/x.png" }) }),
-		);
-		await expect(uploadImage(imageFile())).resolves.toEqual({ url: "https://ik.imagekit.io/ecopure/x.png" });
+	it("uploads into the /ecopure folder and returns the hosted URL", async () => {
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValue({ ok: true, json: async () => ({ url: "https://ik.imagekit.io/awad/ecopure/x.png" }) });
+		vi.stubGlobal("fetch", fetchMock);
+
+		await expect(uploadImage(imageFile())).resolves.toEqual({ url: "https://ik.imagekit.io/awad/ecopure/x.png" });
+
+		const body = fetchMock.mock.calls[0][1].body as FormData;
+		expect(body.get("folder")).toBe("/ecopure");
 	});
 
 	it("throws when ImageKit returns an error status", async () => {
